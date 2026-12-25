@@ -5,6 +5,7 @@
 **Self-hosted, zero-`.env` Telegram channel cloning & 24/7 live tracking engine with a modern RTL Persian web dashboard, in-browser OTP/2FA login, channel creator, and native ZIP media extraction.**
 
 [![CI](https://github.com/Amirwopi/telegram-channel-mirror/actions/workflows/ci.yml/badge.svg)](https://github.com/Amirwopi/telegram-channel-mirror/actions/workflows/ci.yml)
+[![Docker](https://github.com/Amirwopi/telegram-channel-mirror/actions/workflows/docker.yml/badge.svg)](https://github.com/Amirwopi/telegram-channel-mirror/actions/workflows/docker.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Telethon](https://img.shields.io/badge/Telethon-MTProto-26A5E4?logo=telegram&logoColor=white)](https://docs.telethon.dev/)
@@ -109,14 +110,27 @@ flowchart LR
 
 ## Quick Start
 
-### Option 1: Docker Compose (Recommended)
+### Option 1: Prebuilt Docker Image (Fastest — `amd64` & `arm64`)
 
-Includes Python 3.12, `ffmpeg` (for video streaming/thumbnails), non-root user, and healthcheck out of the box:
+Ready-to-run multi-arch images (with Python 3.12, `ffmpeg`, non-root user, and healthcheck) are published automatically to GitHub Container Registry:
+
+```bash
+docker run -d \
+  --name telegram-channel-mirror \
+  --restart unless-stopped \
+  -p 8080:8080 \
+  -v $(pwd)/data:/app/data \
+  ghcr.io/amirwopi/telegram-channel-mirror:latest
+```
+
+Or with **Docker Compose**:
 
 ```bash
 git clone https://github.com/Amirwopi/telegram-channel-mirror.git
 cd telegram-channel-mirror
-docker compose up -d --build
+docker compose up -d
+# Or rebuild locally from source:
+# docker compose up -d --build
 ```
 
 Open **`http://localhost:8080`** in your browser.

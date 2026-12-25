@@ -1,5 +1,10 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.title="Telegram Channel Mirror" \
+      org.opencontainers.image.description="Self-hosted Telegram channel mirror & 24/7 live tracker with zero-.env RTL web dashboard, in-browser OTP/2FA login, channel creator, and native ZIP media extraction." \
+      org.opencontainers.image.source="https://github.com/Amirwopi/telegram-channel-mirror" \
+      org.opencontainers.image.licenses="MIT"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -10,7 +15,8 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system appgroup && useradd --system --gid appgroup --create-home appuser
+    && groupadd --gid 1000 appgroup \
+    && useradd --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin appuser
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

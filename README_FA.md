@@ -71,10 +71,25 @@
 
 ## راه‌اندازی سریع با Docker (پیشنهادی)
 
+ایمیج آماده چندمعماری (`amd64` و `arm64` همراه با `ffmpeg`) روی GitHub Container Registry منتشر شده است:
+
+```bash
+docker run -d \
+  --name telegram-channel-mirror \
+  --restart unless-stopped \
+  -p 8080:8080 \
+  -v $(pwd)/data:/app/data \
+  ghcr.io/amirwopi/telegram-channel-mirror:latest
+```
+
+یا با **Docker Compose**:
+
 ```bash
 git clone https://github.com/Amirwopi/telegram-channel-mirror.git
 cd telegram-channel-mirror
-docker compose up -d --build
+docker compose up -d
+# یا برای بیلد مستقیم از سورس:
+# docker compose up -d --build
 ```
 
 پنل وب روی `http://localhost:8080` آماده است.

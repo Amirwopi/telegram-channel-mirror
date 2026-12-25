@@ -1,5 +1,6 @@
 services:
   mirror:
+    image: ghcr.io/amirwopi/telegram-channel-mirror:latest
     build: .
     container_name: telegram-channel-mirror
     restart: unless-stopped
