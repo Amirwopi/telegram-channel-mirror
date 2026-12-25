@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل مدیریت کلون و ترکینگ کانال تلگرام</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314b8a6'/%3E%3Cpath d='M25 7L17.5 25L14 17L6 13.5L25 7Z' fill='none' stroke='%23031312' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- Auth / Initial Setup View -->
+  <section id="auth-view" class="auth-screen hidden">
+    <div class="auth-backdrop"></div>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 3L14.5 21L11 13L3 9.5L21 3Z" stroke-linejoin="round" />
+            <path d="M11 13L21 3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="auth-title">کلونر و ترکینگ کانال تلگرام</h1>
+          <p id="auth-subtitle" class="auth-subtitle">ورود امن به پنل مدیریت</p>
+        </div>
+      </div>
+
+      <div id="auth-error" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="login-form" class="auth-form hidden" autocomplete="on">
+        <div class="field">
+          <label for="login-username">نام کاربری</label>
+          <input id="login-username" name="username" type="text" dir="ltr" required autocomplete="username" placeholder="admin" />
+        </div>
+        <div class="field">
+          <label for="login-password">رمز عبور</label>
+          <div class="input-with-action">
+            <input id="login-password" name="password" type="password" dir="ltr" required autocomplete="current-password" placeholder="••••••••" />
+            <button type="button" class="icon-btn toggle-pw" data-target="login-password" aria-label="نمایش رمز عبور">👁</button>
+          </div>
+        </div>
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">ورود به پنل</button>
+      </form>
+
+      <form id="setup-form" class="auth-form hidden" autocomplete="off">
+        <div class="alert alert-info">
+          خوش آمدید! بدون نیاز به فایل تنظیمات (<code>.env</code>)، ابتدا نام کاربری و رمز عبور مدیر پنل را بسازید (حداقل ۸ کاراکتر).
+        </div>
+        <div class="field">
+          <label for="setup-username">نام کاربری مدیر</label>
+          <input id="setup-username" name="username" type="text" dir="ltr" required minlength="3" maxlength="64" value="admin" />
+        </div>
+        <div class="field">
+          <label for="setup-password">رمز عبور جدید</label>
+          <div class="input-with-action">
+            <input id="setup-password" name="password" type="password" dir="ltr" required minlength="8" maxlength="128" placeholder="حداقل ۸ کاراکتر" />
+            <button type="button" class="icon-btn toggle-pw" data-target="setup-password" aria-label="نمایش رمز عبور">👁</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setup-password-confirm">تکرار رمز عبور</label>
+          <input id="setup-password-confirm" name="password_confirm" type="password" dir="ltr" required minlength="8" maxlength="128" placeholder="تکرار رمز عبور" />
+        </div>
+        <button type="submit" id="setup-submit" class="btn btn-primary btn-block">ساخت حساب مدیر و ورود</button>
+      </form>
+
+      <div class="auth-footer">
+        <span class="mono-muted">Telegram Channel Mirror</span>
+        <span id="auth-version" class="badge badge-neutral mono">v2.0.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Dashboard Application Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <div class="brand-mark sm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 3L14.5 21L11 13L3 9.5L21 3Z" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">کلونر تلگرام</div>
+            <div class="brand-sub mono">24/7 MIRROR PANEL</div>
+          </div>
+        </div>
+        <button id="sidebar-close" class="icon-btn mobile-only" aria-label="بستن منو">✕</button>
+      </div>
+
+      <div class="sidebar-status">
+        <div class="status-pill-row">
+          <span class="status-label">اکانت تلگرام</span>
+          <span id="sidebar-tg-badge" class="badge badge-neutral">قطع</span>
+        </div>
+        <div class="status-pill-row">
+          <span class="status-label">ترکینگ ۲۴/۷</span>
+          <span id="sidebar-engine-badge" class="badge badge-neutral">متوقف</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="منوی اصلی">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-icon">◈</span>
+          <span>داشبورد</span>
+        </button>
+        <button class="nav-item" data-tab="telegram">
+          <span class="nav-icon">✈</span>
+          <span>اکانت تلگرام (لاگین / 2FA)</span>
+        </button>
+        <button class="nav-item" data-tab="channels">
+          <span class="nav-icon">❖</span>
+          <span>ساخت و مدیریت کانال</span>
+          <span id="nav-channels-count" class="nav-counter mono">0</span>
+        </button>
+        <button class="nav-item" data-tab="pairs">
+          <span class="nav-icon">⇄</span>
+          <span>کلون‌ها و ترکینگ</span>
+          <span id="nav-pairs-count" class="nav-counter mono">0</span>
+        </button>
+        <button class="nav-item" data-tab="messages">
+          <span class="nav-icon">☰</span>
+          <span>تاریخچه ویدیو و پیام</span>
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <span class="nav-icon">⌘</span>
+          <span>لاگ زنده</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙</span>
+          <span>تنظیمات و امنیت</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-meta">
+            <div id="user-name" class="user-name">admin</div>
+            <div class="user-role">مدیر سیستم</div>
+          </div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button id="theme-toggle" class="btn btn-ghost btn-sm">پوسته روشن</button>
+          <button id="logout-btn" class="btn btn-danger-soft btn-sm">خروج</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-right">
+          <button id="sidebar-open" class="icon-btn mobile-only" aria-label="باز کردن منو">☰</button>
+          <div>
+            <h2 id="page-title" class="page-title">داشبورد</h2>
+            <p id="page-desc" class="page-desc">نمای کلی کلون‌ها، ویدیوها و وضعیت ترکینگ ۲۴/۷</p>
+          </div>
+        </div>
+        <div class="topbar-left">
+          <div class="rate-chip" title="مصرف محدودیت سرعت در دقیقه اخیر">
+            <span class="rate-dot"></span>
+            <span class="rate-text">سرعت:</span>
+            <strong id="topbar-rate" class="mono">0 / 20</strong>
+          </div>
+          <button id="btn-check-now" class="btn btn-secondary btn-sm" title="بررسی فوری همه کانال‌های سورس برای پست‌های جدید">بررسی جدیدها</button>
+          <button id="btn-engine-toggle" class="btn btn-primary">شروع ترکینگ</button>
+          <button id="btn-refresh" class="icon-btn" title="بروزرسانی اطلاعات" aria-label="بروزرسانی">↻</button>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- TAB 1: OVERVIEW -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">کل پست‌های کلون‌شده</span>
+                <span class="kpi-tag tag-success">۲۴ ساعت: <span id="kpi-24h" class="mono">0</span></span>
+              </div>
+              <div id="kpi-copied" class="kpi-value mono">0</div>
+              <div class="kpi-sub">
+                ویدیو: <strong id="kpi-videos" class="mono">0</strong> •
+                عکس: <strong id="kpi-photos" class="mono">0</strong> •
+                آلبوم: <strong id="kpi-albums" class="mono">0</strong>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">کانال‌های تحت ترکینگ</span>
+                <span class="kpi-tag tag-teal">۲۴/۷</span>
+              </div>
+              <div id="kpi-pairs" class="kpi-value mono">0 / 0</div>
+              <div class="kpi-sub">ورکر زنده: <strong id="kpi-workers" class="mono">0</strong> • کانال ساخته‌شده: <strong id="kpi-managed" class="mono">0</strong></div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">ناموفق / ردشده</span>
+                <span class="kpi-tag tag-danger">خطا</span>
+              </div>
+              <div id="kpi-failed" class="kpi-value mono">0</div>
+              <div class="kpi-sub">ردشده (فیلتر/سرویس): <strong id="kpi-skipped" class="mono">0</strong></div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">وضعیت ترکینگ زنده</span>
+                <span id="kpi-tg-tag" class="kpi-tag tag-neutral">تلگرام</span>
+              </div>
+              <div id="kpi-uptime" class="kpi-value mono">00:00:00</div>
+              <div id="kpi-account" class="kpi-sub">بدون اکانت متصل</div>
+            </article>
+          </div>
+
+          <div class="panel-grid-2">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">کانال‌های در حال ترکینگ</h3>
+                  <p class="card-sub">هر ویدیو و عکس جدید در کانال مبدا بلافاصله به کانال کلون‌شده ارسال می‌شود</p>
+                </div>
+                <button id="overview-add-pair" class="btn btn-primary btn-sm">+ کلون جدید</button>
+              </div>
+              <div id="overview-pairs-list" class="stack-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">آخرین ویدیوها و پیام‌های ارسال‌شده</h3>
+                  <p class="card-sub">۱۰ رویداد اخیر ثبت‌شده در پایگاه داده</p>
+                </div>
+                <button id="overview-view-messages" class="btn btn-ghost btn-sm">مشاهده همه</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>قانون</th>
+                      <th>نوع</th>
+                      <th>مبدا → مقصد</th>
+                      <th>وضعیت</th>
+                      <th>زمان</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overview-recent-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- TAB 2: TELEGRAM ACCOUNT LOGIN (WITH 2FA) -->
+        <section id="tab-telegram" class="tab-panel">
+          <div class="panel-grid-2">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">۱. اطلاعات اتصال اکانت تلگرام</h3>
+                  <p class="card-sub">همه اطلاعات به‌صورت رمزنگاری‌شده در دیتابیس ذخیره می‌شوند (بدون نیاز به .env)</p>
+                </div>
+                <span id="tg-card-badge" class="badge badge-neutral">قطع</span>
+              </div>
+
+              <div id="tg-error-banner" class="alert alert-danger hidden"></div>
+
+              <form id="tg-config-form" class="form-grid">
+                <div class="field">
+                  <label for="tg-api-id">API ID (از my.telegram.org)</label>
+                  <input id="tg-api-id" type="number" dir="ltr" required placeholder="12345678" />
+                </div>
+                <div class="field">
+                  <label for="tg-api-hash">API Hash <span id="tg-hash-hint" class="field-hint mono"></span></label>
+                  <div class="input-with-action">
+                    <input id="tg-api-hash" type="password" dir="ltr" placeholder="خالی = حفظ مقدار فعلی" />
+                    <button type="button" class="icon-btn toggle-pw" data-target="tg-api-hash" aria-label="نمایش">👁</button>
+                  </div>
+                </div>
+                <div class="field full">
+                  <label for="tg-phone">شماره تلفن اکانت تلگرام (با کد کشور)</label>
+                  <input id="tg-phone" type="text" dir="ltr" required placeholder="+989123456789" />
+                </div>
+                <div class="form-actions full">
+                  <button type="button" id="btn-tg-send-code" class="btn btn-primary">ذخیره و ارسال کد ورود</button>
+                  <button type="submit" class="btn btn-secondary">فقط ذخیره اطلاعات</button>
+                  <button type="button" id="btn-tg-connect" class="btn btn-ghost">اتصال به نشست قبلی</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">۲. تایید کد ورود و رمز دومرحله‌ای (2FA)</h3>
+                  <p class="card-sub">پشتیبانی کامل از اکانت‌های دارای تایید دومرحله‌ای و پسورد ابری</p>
+                </div>
+              </div>
+
+              <!-- Connected Account Info -->
+              <div id="tg-connected-box" class="account-card hidden">
+                <div class="account-info">
+                  <div class="account-dot"></div>
+                  <div>
+                    <div id="tg-acc-name" class="account-name">—</div>
+                    <div id="tg-acc-meta" class="account-meta mono">—</div>
+                  </div>
+                </div>
+                <div class="alert alert-info" style="margin:0">
+                  اکانت تلگرام شما متصل و آماده ساخت کانال و ترکینگ ۲۴/۷ است.
+                </div>
+                <div class="form-actions">
+                  <button type="button" id="btn-tg-disconnect" class="btn btn-secondary btn-sm">قطع موقت اتصال</button>
+                  <button type="button" id="btn-tg-logout" class="btn btn-danger-soft btn-sm">خروج کامل از اکانت تلگرام</button>
+                </div>
+              </div>
+
+              <!-- Idle waiting hint -->
+              <div id="tg-login-idle" class="wizard-box">
+                <p class="wizard-help">
+                  ۱) <strong>API ID</strong>، <strong>API Hash</strong> و <strong>شماره تلفن</strong> را در کادر مقابل وارد کنید.<br />
+                  ۲) روی <strong>«ذخیره و ارسال کد ورود»</strong> کلیک کنید تا کد ۵ رقمی به تلگرام شما ارسال شود.<br />
+                  ۳) اگر روی اکانت خود <strong>رمز دومرحله‌ای (2FA)</strong> فعال کرده‌اید، پس از تایید کد به‌صورت خودکار کادر وارد کردن پسورد (همراه با Hint) نمایش داده می‌شود.
+                </p>
+              </div>
+
+              <!-- Step 2: Enter OTP -->
+              <form id="tg-otp-form" class="wizard-box hidden">
+                <div id="tg-otp-info" class="alert alert-info">کد تایید به تلگرام شما ارسال شد.</div>
+                <div class="field">
+                  <label for="tg-otp-code">کد ۵ رقمی تلگرام</label>
+                  <input id="tg-otp-code" type="text" dir="ltr" inputmode="numeric" required placeholder="12345" autocomplete="one-time-code" />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">تایید کد ورود</button>
+                  <button type="button" id="btn-tg-resend-code" class="btn btn-secondary btn-sm">ارسال مجدد</button>
+                  <button type="button" id="btn-tg-reset-login-1" class="btn btn-ghost btn-sm">لغو / تغییر شماره</button>
+                </div>
+              </form>
+
+              <!-- Step 3: Enter 2FA Password -->
+              <form id="tg-2fa-form" class="wizard-box hidden">
+                <div class="alert alert-warning">
+                  این اکانت دارای <strong>رمز عبور دومرحله‌ای (2FA)</strong> است. لطفاً پسورد ابری تلگرام خود را وارد کنید.
+                  <div id="tg-2fa-hint" class="hidden" style="margin-top:6px;font-weight:700"></div>
+                </div>
+                <div class="field">
+                  <label for="tg-2fa-password">رمز عبور دومرحله‌ای (Cloud Password)</label>
+                  <div class="input-with-action">
+                    <input id="tg-2fa-password" type="password" dir="ltr" required placeholder="پسورد 2FA تلگرام" />
+                    <button type="button" class="icon-btn toggle-pw" data-target="tg-2fa-password" aria-label="نمایش">👁</button>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">تایید رمز 2FA و ورود</button>
+                  <button type="button" id="btn-tg-reset-login-2" class="btn btn-ghost btn-sm">شروع مجدد ورود</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <!-- TAB 3: CREATE & MANAGE CHANNELS -->
+        <section id="tab-channels" class="tab-panel">
+          <div class="panel-grid-2">
+            <!-- Create New Destination Channel -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">ساخت کانال جدید با اسم دلخواه</h3>
+                  <p class="card-sub">کانال خصوصی مقصد را مستقیم داخل سایت بسازید و لینک دعوت بگیرید</p>
+                </div>
+              </div>
+              <form id="create-channel-form" class="form-grid">
+                <div class="field full">
+                  <label for="ch-create-title">نام کانال جدید *</label>
+                  <input id="ch-create-title" type="text" required maxlength="128" placeholder="مثلاً: آرشیو ویدیوهای منتخب" />
+                </div>
+                <div class="field full">
+                  <label for="ch-create-about">توضیحات / بیو کانال (اختیاری)</label>
+                  <textarea id="ch-create-about" rows="2" maxlength="255" placeholder="توضیحات کوتاه برای کانال..."></textarea>
+                </div>
+                <div class="form-actions full">
+                  <button type="submit" id="btn-create-channel" class="btn btn-primary">+ ساخت کانال در تلگرام</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Inspect Source Channel -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">بررسی و تست کانال سورس (مبدا)</h3>
+                  <p class="card-sub">آیدی، یوزرنیم یا لینک کانال مبدا را بررسی کنید و بلافاصله برایش کلون بسازید</p>
+                </div>
+              </div>
+              <form id="inspect-channel-form" class="form-grid">
+                <div class="field full">
+                  <label for="ch-inspect-ref">شناسه کانال مبدا (@username، لینک t.me یا آیدی عددی -100...)</label>
+                  <div class="input-with-action">
+                    <input id="ch-inspect-ref" type="text" dir="ltr" required placeholder="@source_channel یا -100..." />
+                    <button type="submit" id="btn-inspect-channel" class="btn btn-secondary">بررسی</button>
+                  </div>
+                </div>
+              </form>
+              <div id="inspect-result" class="wizard-box hidden" style="margin-top:12px"></div>
+            </section>
+          </div>
+
+          <!-- Managed / Created Channels List -->
+          <section class="card mt-20">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">کانال‌های ساخته‌شده و تحت مدیریت پنل</h3>
+                <p class="card-sub">تغییر نام، ویرایش توضیحات، لینک دعوت، کپی آیدی یا حذف کانال</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>نام کانال</th>
+                    <th>آیدی کانال</th>
+                    <th>لینک دعوت</th>
+                    <th>توضیحات</th>
+                    <th>عملیات مدیریت</th>
+                  </tr>
+                </thead>
+                <tbody id="managed-channels-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- All Account Dialogs / Source Channels Explorer -->
+          <section class="card mt-20">
+            <div class="card-header wrap">
+              <div>
+                <h3 class="card-title">همه کانال‌ها و گروه‌های عضو شده در اکانت شما</h3>
+                <p class="card-sub">با یک کلیک هر کانالی را به‌عنوان سورس (مبدا) برای کلون انتخاب کنید</p>
+              </div>
+              <div class="inline-controls">
+                <input id="dialogs-search" type="search" class="input-sm" placeholder="جستجوی نام یا آیدی..." />
+                <button type="button" id="btn-load-dialogs" class="btn btn-secondary btn-sm">دریافت لیست از تلگرام</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>عنوان</th>
+                    <th>نوع</th>
+                    <th>شناسه / یوزرنیم</th>
+                    <th>دسترسی ارسال</th>
+                    <th>عملیات سریع</th>
+                  </tr>
+                </thead>
+                <tbody id="dialogs-tbody">
+                  <tr><td colspan="5" class="empty-cell">پس از اتصال اکانت تلگرام، دکمه «دریافت لیست از تلگرام» را بزنید.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 4: CLONES & 24/7 TRACKING -->
+        <section id="tab-pairs" class="tab-panel">
+          <div class="toolbar">
+            <div>
+              <h3 class="section-heading">قوانین کلون و ترکینگ همیشگی ۲۴/۷</h3>
+              <p class="section-sub">بهینه برای ویدیو و عکس (بدون مصرف پهنای باند دانلود/آپلود) — هر پست جدید بلافاصله ارسال می‌شود.</p>
+            </div>
+            <button id="btn-new-pair" class="btn btn-primary">+ افزودن کلون جدید</button>
+          </div>
+          <div id="pairs-grid" class="pairs-grid"></div>
+        </section>
+
+        <!-- TAB 5: MESSAGE HISTORY -->
+        <section id="tab-messages" class="tab-panel">
+          <section class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3 class="card-title">تاریخچه ویدیوها، عکس‌ها و پیام‌ها</h3>
+                <p class="card-sub">گزارش کامل موارد کلون‌شده، ردشده و ناموفق با قابلیت تلاش مجدد</p>
+              </div>
+              <div class="filter-bar">
+                <select id="msg-filter-pair" class="input-sm">
+                  <option value="">همه قوانین</option>
+                </select>
+                <select id="msg-filter-status" class="input-sm">
+                  <option value="all">همه وضعیت‌ها</option>
+                  <option value="copied">کلون‌شده</option>
+                  <option value="failed">ناموفق</option>
+                  <option value="skipped">ردشده</option>
+                </select>
+                <input id="msg-filter-search" type="search" class="input-sm" placeholder="جستجو در آیدی، متن یا خطا..." />
+                <button id="btn-msg-search" class="btn btn-secondary btn-sm">اعمال</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>قانون</th>
+                    <th>مبدا → مقصد</th>
+                    <th>نوع</th>
+                    <th>کپشن / خطا</th>
+                    <th>وضعیت</th>
+                    <th>زمان</th>
+                    <th>عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="messages-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <span id="msg-page-info" class="mono-muted">صفحه ۱ از ۱</span>
+              <div class="inline-controls">
+                <button id="msg-prev" class="btn btn-ghost btn-sm">قبلی</button>
+                <button id="msg-next" class="btn btn-ghost btn-sm">بعدی</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 6: LIVE LOGS -->
+        <section id="tab-logs" class="tab-panel">
+          <section class="card log-card">
+            <div class="card-header wrap">
+              <div class="inline-controls">
+                <h3 class="card-title">لاگ زنده سیستم</h3>
+                <span id="sse-status-badge" class="badge badge-neutral">در حال اتصال...</span>
+              </div>
+              <div class="filter-bar">
+                <select id="log-level-filter" class="input-sm">
+                  <option value="ALL">همه سطوح</option>
+                  <option value="INFO">INFO</option>
+                  <option value="WARNING">WARNING</option>
+                  <option value="ERROR">ERROR</option>
+                </select>
+                <input id="log-search" type="search" class="input-sm" placeholder="فیلتر متن لاگ..." />
+                <button id="btn-log-autoscroll" class="btn btn-secondary btn-sm active">اسکرول خودکار: روشن</button>
+                <button id="btn-log-download" class="btn btn-ghost btn-sm">دانلود</button>
+                <button id="btn-log-clear" class="btn btn-danger-soft btn-sm">پاک‌سازی</button>
+              </div>
+            </div>
+            <div id="log-terminal" class="log-terminal" dir="ltr" role="log"></div>
+          </section>
+        </section>
+
+        <!-- TAB 7: SETTINGS & SECURITY -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="panel-grid-2">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">تنظیمات سرعت و ترکینگ ۲۴/۷</h3>
+                  <p class="card-sub">تمامی تغییرات در دیتابیس ذخیره شده و بلافاصله اعمال می‌شوند</p>
+                </div>
+              </div>
+              <form id="settings-form" class="form-grid">
+                <div class="field">
+                  <label for="set-min-interval">حداقل فاصله بین ارسال‌ها (ثانیه)</label>
+                  <input id="set-min-interval" type="number" step="0.5" min="0" max="3600" dir="ltr" required />
+                </div>
+                <div class="field">
+                  <label for="set-max-per-min">سقف ارسال در هر دقیقه</label>
+                  <input id="set-max-per-min" type="number" min="1" max="300" dir="ltr" required />
+                </div>
+                <div class="field">
+                  <label for="set-track-interval">بازه بررسی پشتیبان ترکینگ ۲۴/۷ (ثانیه)</label>
+                  <input id="set-track-interval" type="number" min="10" max="3600" dir="ltr" required />
+                </div>
+                <div class="field">
+                  <label for="set-log-level">سطح ثبت لاگ</label>
+                  <select id="set-log-level">
+                    <option value="INFO">INFO (معمولی)</option>
+                    <option value="WARNING">WARNING (فقط هشدار و خطا)</option>
+                    <option value="ERROR">ERROR (فقط خطاها)</option>
+                    <option value="DEBUG">DEBUG (جزئیات کامل)</option>
+                  </select>
+                </div>
+                <div class="field full checkbox-field">
+                  <label class="switch-row">
+                    <input id="set-auto-start" type="checkbox" />
+                    <span>شروع خودکار ترکینگ ۲۴/۷ بلافاصله پس از راه‌اندازی یا لاگین تلگرام</span>
+                  </label>
+                </div>
+                <div class="form-actions full">
+                  <button type="submit" class="btn btn-primary">ذخیره تنظیمات موتور</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">امنیت حساب مدیریت پنل</h3>
+                  <p class="card-sub">تغییر نام کاربری یا رمز عبور ورود به وب‌پنل</p>
+                </div>
+              </div>
+              <form id="credentials-form" class="form-grid">
+                <div class="field full">
+                  <label for="cred-current-pw">رمز عبور فعلی *</label>
+                  <input id="cred-current-pw" type="password" dir="ltr" required autocomplete="current-password" />
+                </div>
+                <div class="field">
+                  <label for="cred-new-user">نام کاربری جدید (اختیاری)</label>
+                  <input id="cred-new-user" type="text" dir="ltr" minlength="3" maxlength="64" placeholder="بدون تغییر" />
+                </div>
+                <div class="field">
+                  <label for="cred-new-pw">رمز عبور جدید (حداقل ۸ کاراکتر)</label>
+                  <input id="cred-new-pw" type="password" dir="ltr" minlength="8" maxlength="128" placeholder="بدون تغییر" autocomplete="new-password" />
+                </div>
+                <div class="field full checkbox-field">
+                  <label class="switch-row">
+                    <input id="cred-revoke-others" type="checkbox" checked />
+                    <span>خروج خودکار از سایر دستگاه‌ها و مرورگرها</span>
+                  </label>
+                </div>
+                <div class="form-actions full">
+                  <button type="submit" class="btn btn-primary">بروزرسانی اطلاعات ورود</button>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <section class="card mt-20">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">نشست‌های فعال پنل وب</h3>
+                <p class="card-sub">مشاهده و لغو دستگاه‌های واردشده به پنل مدیریت</p>
+              </div>
+              <button id="btn-revoke-others" class="btn btn-danger-soft btn-sm">لغو سایر نشست‌ها</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>شناسه نشست</th>
+                    <th>آی‌پی</th>
+                    <th>مرورگر / دستگاه</th>
+                    <th>آخرین فعالیت</th>
+                    <th>وضعیت / عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="sessions-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Add / Edit Mirror Pair (with One-Click Destination Channel Creator) -->
+  <div id="pair-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pair-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="pair-modal-title">افزودن کلون و ترکینگ جدید</h3>
+        <button type="button" class="icon-btn modal-close" data-close="pair-modal">✕</button>
+      </div>
+      <form id="pair-form" class="modal-body">
+        <input type="hidden" id="pair-id" />
+        <div class="form-grid">
+          <div class="field full">
+            <label for="pair-name">نام دلخواه این کلون (اختیاری)</label>
+            <input id="pair-name" type="text" placeholder="مثلاً: کلون ویدیوهای آموزش → کانال اختصاصی من" />
+          </div>
+
+          <!-- Source Channel -->
+          <div class="field full">
+            <label for="pair-source">کانال سورس (مبدا) — آیدی عددی، @یوزرنیم یا لینک t.me *</label>
+            <div class="input-with-action">
+              <input id="pair-source" type="text" dir="ltr" required placeholder="@source_channel یا -100..." />
+              <button type="button" class="btn btn-secondary btn-xs pick-dialog-btn" data-target="pair-source">انتخاب از کانال‌ها</button>
+            </div>
+          </div>
+
+          <!-- Destination Mode Switch (Only shown on Create) -->
+          <div id="dest-mode-switch-wrap" class="field full">
+            <label>نحوه انتخاب کانال مقصد (کلون‌شده)</label>
+            <div class="segmented-control">
+              <button type="button" id="dest-mode-create" class="seg-btn active">ساخت کانال جدید با اسم دلخواه</button>
+              <button type="button" id="dest-mode-existing" class="seg-btn">انتخاب کانال مقصد موجود</button>
+            </div>
+          </div>
+
+          <!-- Create New Channel Inline Box -->
+          <div id="dest-create-box" class="field full inline-create-box">
+            <div class="form-grid">
+              <div class="field">
+                <label for="pair-new-ch-title">اسم کانال جدید در تلگرام *</label>
+                <input id="pair-new-ch-title" type="text" maxlength="128" placeholder="مثلاً: کلون ویدیوهای منتخب" />
+              </div>
+              <div class="field">
+                <label for="pair-new-ch-about">توضیحات کانال جدید (اختیاری)</label>
+                <input id="pair-new-ch-about" type="text" maxlength="255" placeholder="توضیحات کانال..." />
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing Destination Channel -->
+          <div id="dest-existing-box" class="field full hidden">
+            <label for="pair-dest">کانال مقصد (آیدی عددی یا @یوزرنیم) *</label>
+            <div class="input-with-action">
+              <input id="pair-dest" type="text" dir="ltr" placeholder="-1001234567890" />
+              <button type="button" class="btn btn-secondary btn-xs pick-dialog-btn" data-target="pair-dest">انتخاب از کانال‌ها</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pair-media-filter">فیلتر و حالت پردازش محتوا</label>
+            <select id="pair-media-filter">
+              <option value="video_photo">ویدیو و عکس (پیشنهادی)</option>
+              <option value="zip_media">فقط استخراج ZIP ← آپلود ویدیو و عکس (نه سند)</option>
+              <option value="all">همه پیام‌ها (متن + ویدیو + عکس + فایل)</option>
+              <option value="video_only">فقط ویدیو</option>
+              <option value="photo_only">فقط عکس</option>
+              <option value="media_only">همه رسانه‌ها (شامل فایل و صوت)</option>
+              <option value="text_only">فقط پیام‌های متنی</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="pair-mode">حالت ارسال</label>
+            <select id="pair-mode">
+              <option value="copy">کپی تمیز (بدون برچسب Forward)</option>
+              <option value="forward">فوروارد مستقیم (با نام مبدا)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="pair-start-id">شروع از شماره پیام (0 = از ابتدای کانال)</label>
+            <input id="pair-start-id" type="number" min="0" value="0" dir="ltr" />
+          </div>
+
+          <div class="field checkbox-group">
+            <label class="switch-row">
+              <input id="pair-enabled" type="checkbox" checked />
+              <span>ترکینگ ۲۴/۷ فعال باشد</span>
+            </label>
+            <label class="switch-row">
+              <input id="pair-sync-history" type="checkbox" checked />
+              <span>کپی کامل آرشیو قبلی + آپدیت زنده</span>
+            </label>
+            <label class="switch-row">
+              <input id="pair-group-albums" type="checkbox" checked />
+              <span>ارسال یکپارچه آلبوم‌های عکس و ویدیو</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="pair-include-kw">فقط پیام‌های شامل این کلمات (اختیاری)</label>
+            <input id="pair-include-kw" type="text" placeholder="خالی = بدون محدودیت" />
+          </div>
+
+          <div class="field">
+            <label for="pair-exclude-kw">حذف پیام‌های شامل این کلمات (مسدودسازی)</label>
+            <input id="pair-exclude-kw" type="text" placeholder="مثلاً: تبلیغ, اسپانسر, #ad" />
+          </div>
+
+          <div class="field">
+            <label for="pair-prefix">پیشوند کپشن (اختیاری)</label>
+            <textarea id="pair-prefix" rows="2" placeholder="متنی که ابتدای کپشن اضافه می‌شود..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="pair-suffix">پسوند / امضای کانال (اختیاری)</label>
+            <textarea id="pair-suffix" rows="2" placeholder="مثلاً: 🆔 @my_channel"></textarea>
+          </div>
+
+          <div class="field full">
+            <div class="inline-between">
+              <label>قوانین جایگزینی متن / یوزرنیم در کپشن (Find → Replace)</label>
+              <button type="button" id="btn-add-replace-rule" class="btn btn-ghost btn-xs">+ افزودن ردیف</button>
+            </div>
+            <div id="replace-rules-list" class="replace-list"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost modal-close" data-close="pair-modal">انصراف</button>
+          <button type="submit" id="pair-submit-btn" class="btn btn-primary">ذخیره و شروع ترکینگ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Managed Channel -->
+  <div id="edit-channel-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>ویرایش نام و توضیحات کانال</h3>
+        <button type="button" class="icon-btn modal-close" data-close="edit-channel-modal">✕</button>
+      </div>
+      <form id="edit-channel-form" class="modal-body">
+        <input type="hidden" id="edit-ch-peer-id" />
+        <div class="field mb-12">
+          <label for="edit-ch-title">نام جدید کانال *</label>
+          <input id="edit-ch-title" type="text" required maxlength="128" />
+        </div>
+        <div class="field">
+          <label for="edit-ch-about">توضیحات کانال</label>
+          <textarea id="edit-ch-about" rows="3" maxlength="255"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost modal-close" data-close="edit-channel-modal">انصراف</button>
+          <button type="submit" class="btn btn-primary">اعمال در تلگرام</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Reset Cursor -->
+  <div id="cursor-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>تنظیم مجدد نشانگر (Cursor)</h3>
+        <button type="button" class="icon-btn modal-close" data-close="cursor-modal">✕</button>
+      </div>
+      <form id="cursor-form" class="modal-body">
+        <input type="hidden" id="cursor-pair-id" />
+        <p class="wizard-help">شماره آخرین پیام پردازش‌شده را تغییر دهید. مقدار 0 یعنی از ابتدای کانال شروع شود.</p>
+        <div class="field mb-12">
+          <label for="cursor-last-id">آخرین شماره پیام (last_message_id)</label>
+          <input id="cursor-last-id" type="number" min="0" value="0" dir="ltr" required />
+        </div>
+        <label class="switch-row">
+          <input id="cursor-clear-history" type="checkbox" />
+          <span>پاک کردن تاریخچه ثبت‌شده این قانون (برای کپی مجدد)</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost modal-close" data-close="cursor-modal">انصراف</button>
+          <button type="submit" class="btn btn-primary">اعمال تغییر</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Dialog Picker -->
+  <div id="picker-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3>انتخاب کانال یا گروه از تلگرام</h3>
+        <button type="button" class="icon-btn modal-close" data-close="picker-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="picker-search" type="search" class="mb-12" placeholder="جستجوی عنوان یا آیدی..." />
+        <div id="picker-list" class="picker-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
