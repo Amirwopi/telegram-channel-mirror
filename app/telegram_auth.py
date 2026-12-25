@@ -85,7 +85,10 @@ def extract_entity_title(entity: Any, fallback: str = "") -> str:
 
 def get_peer_id_safe(entity: Any) -> int:
     if tg_utils is not None:
-        return int(tg_utils.get_peer_id(entity))
+        try:
+            return int(tg_utils.get_peer_id(entity))
+        except TypeError:
+            pass
     return int(getattr(entity, "id", 0))
 
 
